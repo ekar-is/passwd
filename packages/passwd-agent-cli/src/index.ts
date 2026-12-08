@@ -9,6 +9,8 @@ import { totpCommand } from "./commands/totp.js";
 import { execCommand } from "./commands/exec.js";
 import { mcpWrapCommand } from "./commands/mcp-wrap.js";
 import { envsCommand } from "./commands/envs.js";
+import { createCommand, SECRET_TYPES } from "./commands/create.js";
+import { CREATE_HELP } from "./util/create-help.js";
 import { formatError } from "./util/format.js";
 import { resetDiscoveryCache, getTokenDir, resolveEnv } from "@passwd/passwd-lib";
 
@@ -86,10 +88,29 @@ program
   });
 
 program
+  .command("create")
+  .description("Create a secret: field values are read from a private 0600 file, never from argv/stdin/env")
+  .requiredOption("-t, --type <type>", `Secret type (${SECRET_TYPES.join(", ")})`)
+  .requiredOption("-n, --name <name>", "Secret name (must not already exist: no overwrite)")
+  .requiredOption("--values-file <path>", "File holding the field values (mode exactly 0600)")
+  .option("--field <FIELD=KEY>", "Set secret FIELD to the value stored under KEY in the values file (repeatable)", collect, undefined)
+  .option("-w, --web <url>", "Website URL")
+  .option("--tags <tags...>", "Tags")
+  .option("--group <ID:perms>", "Share with group, e.g. abc123:read,write (repeatable)", collect, undefined)
+  .option("--user <ID:perms>", "Share with user, e.g. abc123:read (repeatable)", collect, undefined)
+  .addHelpText("after", CREATE_HELP)
+  .action((opts) => createCommand(opts).catch(die));
+
+program
   .command("envs")
   .description("List known environments")
   .option("--json", "Output as JSON")
   .action((opts) => envsCommand(opts).catch(die));
+
+function collect(value: string, previous: string[] | undefined): string[] {
+  return [...(previous ?? []), value];
+}
+
 
 function die(err: unknown): void {
   console.error(`Error: ${formatError(err)}`);

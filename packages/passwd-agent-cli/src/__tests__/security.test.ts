@@ -20,12 +20,15 @@ describe("agent-cli security boundaries", () => {
   it("help lists only safe commands", () => {
     const help = run("--help");
     // Must have these
-    for (const cmd of ["login", "whoami", "list", "get", "totp", "exec", "envs"]) {
+    // `create` is safe: values come only from a 0600 file and are never
+    // printed (see create.test.ts).
+    for (const cmd of ["login", "whoami", "list", "get", "totp", "exec", "envs", "create"]) {
       assert.ok(help.includes(cmd), `Expected command "${cmd}" in help`);
     }
-    // Must NOT have these
-    for (const cmd of ["create", "update", "delete", "share", "groups", "contacts", "resolve"]) {
-      assert.ok(!help.includes(cmd), `Dangerous command "${cmd}" should not appear in help`);
+    // Must NOT have these (match command names at line start: descriptions
+    // may legitimately contain words like "update")
+    for (const cmd of ["update", "delete", "share", "groups", "contacts", "resolve"]) {
+      assert.ok(!new RegExp(`^\\s+${cmd}\\b`, "m").test(help), `Dangerous command "${cmd}" should not appear in help`);
     }
   });
 
